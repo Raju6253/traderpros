@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TradePro Elite | Sign In</title>
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        body { margin:0; background:#0b0e11; min-height:100vh; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+        .auth-wrap { width:100%; max-width:420px; padding:20px; }
+
+        /* LOGO & BRANDING */
+        .auth-logo-wrap { text-align:center; margin-bottom:28px; }
+        .logo-ring { width:64px; height:64px; border-radius:50%; background:linear-gradient(135deg,#f0b90b,#c99a09); display:inline-flex; align-items:center; justify-content:center; margin-bottom:10px; box-shadow:0 8px 24px rgba(240,185,11,0.25); }
+        .brand { font-size:22px; font-weight:800; color:#fff; }
+        .brand span { color:var(--primary); }
+        .tagline { font-size:11px; color:var(--subtext); margin-top:4px; letter-spacing:0.3px; }
+
+        /* AUTH BOX */
+        .auth-box { background:var(--card); border:1px solid var(--border); border-radius:20px; padding:28px 24px; }
+        .form-tabs { display:flex; background:#0d1017; border-radius:10px; padding:4px; margin-bottom:22px; gap:4px; border:1px solid var(--border); }
+        .form-tab { flex:1; padding:10px; border:none; background:transparent; color:var(--subtext); font-weight:700; border-radius:8px; cursor:pointer; font-size:14px; transition:0.2s; }
+        .form-tab.active { background:var(--card); color:var(--primary); box-shadow:0 2px 8px rgba(0,0,0,0.3); }
+
+        /* INPUTS */
+        .input-group { margin-bottom:14px; }
+        .input-group label { display:block; font-size:12px; color:var(--subtext); margin-bottom:6px; font-weight:500; }
+        .input-with-icon { position:relative; }
+        .input-with-icon i.icon-left { position:absolute; left:14px; top:50%; transform:translateY(-50%); color:var(--subtext); font-size:18px; pointer-events:none; }
+        .input-with-icon input { padding-left:42px !important; width:100%; box-sizing:border-box; }
+        .eye-toggle { position:absolute; right:14px; top:50%; transform:translateY(-50%); cursor:pointer; color:var(--subtext); font-size:18px; transition:0.2s; }
+        .eye-toggle:hover { color:var(--primary); }
+
+        /* PASSWORD STRENGTH */
+        .strength-bar { display:flex; gap:4px; margin-top:6px; }
+        .strength-seg { flex:1; height:3px; border-radius:2px; background:var(--border); transition:0.3s; }
+        .strength-label { font-size:10px; color:var(--subtext); margin-top:4px; }
+
+        /* MESSAGES */
+        .error-msg, .success-msg { padding:10px 14px; border-radius:10px; font-size:12px; margin-bottom:14px; display:none; align-items:center; gap:8px; }
+        .error-msg { background:rgba(246,70,93,0.1); border:1px solid rgba(246,70,93,0.2); color:var(--down); }
+        .success-msg { background:rgba(14,203,129,0.1); border:1px solid rgba(14,203,129,0.2); color:var(--up); }
+
+        /* OTP INPUTS */
+        .otp-inputs { display:flex; gap:8px; margin-bottom:16px; margin-top:20px; }
+        .otp-input { flex:1; height:52px; background:#0d1017; border:1px solid var(--border); border-radius:10px; text-align:center; width: 20px; font-size:22px; font-weight:800; color:var(--text); outline:none; transition:0.2s; }
+        .otp-input:focus { border-color:var(--primary); box-shadow:0 0 0 3px rgba(240,185,11,0.1); }
+        .otp-input.filled { border-color:var(--primary); color:var(--primary); }
+
+        /* WELCOME CARD */
+        .welcome-card { text-align:center; padding:20px 0; animation: fadeIn 0.5s ease; }
+        .avatar-ring { width:80px; height:80px; border-radius:50%; background:linear-gradient(135deg,var(--primary),var(--primary-dark)); display:inline-flex; align-items:center; justify-content:center; font-size:32px; font-weight:800; color:#000; box-shadow:0 8px 24px rgba(240,185,11,0.3); margin-bottom:16px; }
+        .bonus-badge { display:inline-flex; align-items:center; gap:6px; background:rgba(14,203,129,0.12); border:1px solid rgba(14,203,129,0.25); color:var(--up); padding:8px 16px; border-radius:20px; font-size:13px; font-weight:700; margin:14px auto; }
+
+        @keyframes fadeIn { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:none} }
+        .trust-row { display:flex; justify-content:center; gap:22px; margin-top:20px; }
+        .trust-item { display:flex; align-items:center; gap:5px; font-size:11px; color:var(--subtext); }
+        .trust-item i { color:var(--up); }
+    </style>
+</head>
+<body>
+
+<div class="auth-wrap">
+    <div class="auth-logo-wrap">
+        <div class="logo-ring"><i class="ph-fill ph-chart-line-up" style="font-size:30px;color:#000"></i></div>
+        <div class="brand">Trade<span>Pro</span> Elite</div>
+        <div class="tagline">Professional Crypto Binary Options Platform</div>
+    </div>
+
+    <div class="auth-box">
+        <div class="form-tabs" id="auth-tabs">
+            <button class="form-tab active" id="login-tab" onclick="switchMode('login')">Sign In</button>
+            <button class="form-tab" id="register-tab" onclick="switchMode('register')">Create Account</button>
+        </div>
+
+        <div id="error-msg" class="error-msg"><i class="ph ph-warning-circle"></i> <span id="err-text"></span></div>
+        <div id="success-msg" class="success-msg"><i class="ph ph-check-circle"></i> <span id="suc-text"></span></div>
+
+        <div id="login-form">
+            <div class="input-group">
+                <label>Username</label>
+                <div class="input-with-icon">
+                    <i class="ph ph-user icon-left"></i>
+                    <input type="text" id="l-username" class="auth-input" placeholder="Enter your username">
+                </div>
+            </div>
+            <div class="input-group">
+                <label>Password</label>
+                <div class="input-with-icon">
+                    <i class="ph ph-lock-simple icon-left"></i>
+                    <input type="password" id="l-password" class="auth-input" placeholder="Enter your password">
+                    <i class="ph ph-eye eye-toggle" onclick="togglePass('l-password',this)"></i>
+                </div>
+            </div>
+            <button class="auth-btn" id="login-btn" onclick="doLogin()">Sign In to TradePro</button>
+        </div>
+
+        <div id="register-form" style="display:none">
+            <div id="reg-step-1">
+                <div class="input-group">
+                    <label>Full Name / Username</label>
+                    <div class="input-with-icon">
+                        <i class="ph ph-user icon-left"></i>
+                        <input type="text" id="r-username" class="auth-input" placeholder="Choose a username">
+                    </div>
+                </div>
+                <div class="input-group">
+                    <label>Email Address</label>
+                    <div class="input-with-icon">
+                        <i class="ph ph-envelope icon-left"></i>
+                        <input type="email" id="r-email" class="auth-input" placeholder="your@email.com">
+                    </div>
+                </div>
+                <div class="input-group">
+                    <label>Password</label>
+                    <div class="input-with-icon">
+                        <i class="ph ph-lock-simple icon-left"></i>
+                        <input type="password" id="r-password" class="auth-input" placeholder="Min 6 characters" oninput="checkStrength(this.value)">
+                        <i class="ph ph-eye eye-toggle" onclick="togglePass('r-password',this)"></i>
+                    </div>
+                    <div class="strength-bar">
+                        <div class="strength-seg" id="s1"></div>
+                        <div class="strength-seg" id="s2"></div>
+                        <div class="strength-seg" id="s3"></div>
+                        <div class="strength-seg" id="s4"></div>
+                    </div>
+                    <div class="strength-label" id="strength-label"></div>
+                </div>
+                <button class="auth-btn" id="reg-btn" onclick="sendOTP()">Continue — Send Code</button>
+                <p style="font-size:11px; color:var(--subtext); text-align:center; margin-top:14px;">By registering you agree to our <a href="#" style="color:var(--primary)">Terms</a></p>
+            </div>
+
+            <div id="reg-step-2" style="display:none">
+                <div style="text-align:center; margin-bottom:20px;">
+                    <i class="ph ph-envelope-simple-open" style="font-size:40px; color:var(--primary)"></i>
+                    <h3 style="color:#fff; margin-top:10px;">Check your Gmail</h3>
+                    <p style="font-size:12px; color:var(--subtext)">We sent a verification code to <br><b id="display-email" style="color:var(--text)"></b></p>
+                </div>
+                <div class="otp-inputs">
+                    <input class="otp-input" maxlength="1" type="text" inputmode="numeric" id="otp0" oninput="otpNext(this,0)">
+                    <input class="otp-input" maxlength="1" type="text" inputmode="numeric" id="otp1" oninput="otpNext(this,1)">
+                    <input class="otp-input" maxlength="1" type="text" inputmode="numeric" id="otp2" oninput="otpNext(this,2)">
+                    <input class="otp-input" maxlength="1" type="text" inputmode="numeric" id="otp3" oninput="otpNext(this,3)">
+                    <input class="otp-input" maxlength="1" type="text" inputmode="numeric" id="otp4" oninput="otpNext(this,4)">
+                    <input class="otp-input" maxlength="1" type="text" inputmode="numeric" id="otp5" oninput="otpNext(this,5)">
+                </div>
+                <div style="text-align:center; font-size:12px; color:var(--subtext)">
+                    Didn't get it? <span onclick="sendOTP()" style="color:var(--primary); cursor:pointer; font-weight:600">Resend Code</span> · <span id="timer">0:59</span>
+                </div>
+                <button class="auth-btn" style="margin-top:20px" onclick="verifyOTP()">Verify Account</button>
+            </div>
+
+            <div id="reg-step-3" style="display:none">
+                <div class="welcome-card">
+                    <div class="avatar-ring" id="welcome-avatar">U</div>
+                    <h2 style="color:#fff; margin-bottom:8px">Welcome to TradePro! 🎉</h2>
+                    <p style="color:var(--subtext); font-size:13px">Your account has been created successfully.</p>
+                    <div class="bonus-badge"><i class="ph-fill ph-gift"></i> $10,000 USDT Demo Balance Added</div>
+                    <p style="font-size:11px; color:var(--subtext); margin-top:12px">You're all set to start trading binary options.</p>
+                </div>
+                <button class="auth-btn" onclick="window.location.href='index.html'">Start Trading Now</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="trust-row">
+        <div class="trust-item"><i class="ph-fill ph-shield-check"></i> SSL Secured</div>
+        <div class="trust-item"><i class="ph-fill ph-lock-key"></i> Encrypted</div>
+        <div class="trust-item"><i class="ph-fill ph-users"></i> 50K+ Traders</div>
+    </div>
+</div>
+
+<script>
+// --- INITIALIZE EMAILJS ---
+(function() {
+    // Public Key from your screenshot
+    emailjs.init("RuGnawZeS8B1ar0ZJ");
+})();
+
+// Global states for Registration Flow
+let generatedOTP = null;
+let tempUser = null;
+let timerInterval = null;
+
+// --- UI NAVIGATION & UTILITIES ---
+function switchMode(mode) {
+    const isLogin = mode === 'login';
+    document.getElementById('login-form').style.display = isLogin ? 'block' : 'none';
+    document.getElementById('register-form').style.display = isLogin ? 'none' : 'block';
+    document.getElementById('login-tab').classList.toggle('active', isLogin);
+    document.getElementById('register-tab').classList.toggle('active', !isLogin);
+    clearMessages();
+}
+
+function togglePass(id, icon) {
+    const input = document.getElementById(id);
+    const isPass = input.type === 'password';
+    input.type = isPass ? 'text' : 'password';
+    icon.className = isPass ? 'ph ph-eye-slash eye-toggle' : 'ph ph-eye eye-toggle';
+}
+
+function clearMessages() {
+    document.getElementById('error-msg').style.display = 'none';
+    document.getElementById('success-msg').style.display = 'none';
+}
+
+function showError(msg) {
+    document.getElementById('err-text').innerText = msg;
+    document.getElementById('error-msg').style.display = 'flex';
+}
+
+// --- PASSWORD STRENGTH METER ---
+function checkStrength(val) {
+    const segs = ['s1', 's2', 's3', 's4'];
+    const labels = ['', 'Weak', 'Fair', 'Strong', 'Very Strong'];
+    const colors = ['#f6465d', '#f0b90b', '#f0b90b', '#0ecb81'];
+    let score = 0;
+
+    if (val.length >= 6) score++;
+    if (val.length >= 10) score++;
+    if (/[0-9]/.test(val) && /[a-z]/.test(val)) score++;
+    if (/[^A-Za-z0-9]/.test(val)) score++;
+
+    segs.forEach((s, i) => {
+        document.getElementById(s).style.background = i < score ? colors[score - 1] : 'var(--border)';
+    });
+    
+    const label = document.getElementById('strength-label');
+    label.innerText = labels[score];
+    label.style.color = score > 0 ? colors[score - 1] : 'var(--subtext)';
+}
+
+// --- REGISTRATION & OTP (STEP 1) ---
+// --- UPDATED SEND OTP (No balance here) ---
+function sendOTP() {
+    clearMessages();
+    const username = document.getElementById('r-username').value.trim();
+    const emailInput = document.getElementById('r-email').value.trim();
+    const password = document.getElementById('r-password').value;
+
+    if (!username || !emailInput || !password) return showError('Please fill in all fields.');
+    
+    const btn = document.getElementById('reg-btn');
+    btn.disabled = true;
+    btn.innerHTML = '<i class="ph ph-spinner-gap spinning"></i> Sending...';
+
+    generatedOTP = Math.floor(100000 + Math.random() * 900000).toString();
+
+    const params = {
+        email: emailInput,
+        otp_code: generatedOTP,
+        user_name: username
+    };
+
+    emailjs.send('service_j4rnzqg', 'template_8oqafs2', params)
+        .then(() => {
+            // Save user data WITHOUT balance
+            tempUser = { 
+                username, 
+                email: emailInput, 
+                password, 
+                uid: 'TP-' + Math.floor(Math.random() * 1000000)
+            };
+            
+            document.getElementById('reg-step-1').style.display = 'none';
+            document.getElementById('reg-step-2').style.display = 'block';
+            document.getElementById('display-email').innerText = emailInput;
+            startTimer();
+            document.getElementById('otp0').focus();
+        })
+        .catch((err) => {
+            showError('Service error. Try again.');
+            btn.disabled = false;
+            btn.innerText = 'Continue';
+        });
+}
+// --- OTP INPUT LOGIC (STEP 2) ---
+function otpNext(el, idx) {
+    el.value = el.value.replace(/[^0-9]/g, '');
+    if (el.value) el.classList.add('filled');
+    else el.classList.remove('filled');
+
+    if (el.value && idx < 5) {
+        document.getElementById('otp' + (idx + 1)).focus();
+    }
+    
+    if (getOTPValue().length === 6) {
+        verifyOTP();
+    }
+}
+
+function getOTPValue() {
+    return [0, 1, 2, 3, 4, 5].map(i => document.getElementById('otp' + i).value).join('');
+}
+
+function startTimer() {
+    let sec = 59;
+    clearInterval(timerInterval);
+    timerInterval = setInterval(() => {
+        sec--;
+        const timerEl = document.getElementById('timer');
+        if (timerEl) timerEl.innerText = `0:${sec < 10 ? '0' : ''}${sec}`;
+        if (sec <= 0) clearInterval(timerInterval);
+    }, 1000);
+}
+
+// --- VERIFICATION & COMPLETION (STEP 3) ---
+// --- UPDATED VERIFY OTP (Clean Welcome Screen) ---
+function verifyOTP() {
+    const entered = getOTPValue();
+    if (entered !== generatedOTP) return showError('Incorrect code.');
+
+    const users = JSON.parse(localStorage.getItem('registeredUsers') || '[]');
+    users.push(tempUser);
+    localStorage.setItem('registeredUsers', JSON.stringify(users));
+    localStorage.setItem('currentUser', JSON.stringify(tempUser));
+
+    // UI Updates
+    document.getElementById('reg-step-2').style.display = 'none';
+    document.getElementById('reg-step-3').style.display = 'block';
+    
+    // Update the welcome message (Remove any mention of $10,000)
+    const welcomeArea = document.getElementById('reg-step-3');
+    welcomeArea.innerHTML = `
+        <div class="welcome-card">
+            <div class="avatar-ring">${tempUser.username.charAt(0).toUpperCase()}</div>
+            <h2 style="color:#fff">Account Verified!</h2>
+            <p style="color:var(--subtext); font-size:14px">Your TradePro Elite account is now active.</p>
+        </div>
+        <button class="auth-btn" onclick="window.location.href='index.html'">Enter Platform</button>
+    `;
+}
+
+// --- LOGIN LOGIC ---
+function doLogin() {
+    clearMessages();
+    const u = document.getElementById('l-username').value.trim();
+    const p = document.getElementById('l-password').value;
+
+    const users = JSON.parse(localStorage.getItem('registeredUsers') || '[]');
+    const found = users.find(user => user.username === u && user.password === p);
+
+    if (found) {
+        localStorage.setItem('currentUser', JSON.stringify(found));
+        window.location.href = 'index.html'; 
+    } else {
+        showError('Invalid username or password.');
+    }
+}
+</script>
+</body>
+</html>

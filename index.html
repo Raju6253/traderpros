@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>TradePro Elite — Crypto Trading</title>
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <script src="https://html2canvas.hertzen.com/dist/html2canvas.min.js"></script>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        @keyframes pulse { 0%,100%{opacity:1}50%{opacity:0.3} }
+
+        /* NOTIFICATIONS PANEL */
+        .notif-panel {
+            position: fixed; top: 52px; right: 12px; width: 320px; max-height: 420px;
+            background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+            box-shadow: 0 12px 40px rgba(0,0,0,0.5); z-index: 5000;
+            display: none; flex-direction: column; overflow: hidden;
+            transform: translateY(-10px) scale(0.97); transition: 0.2s;
+        }
+        .notif-panel.open { display: flex; transform: none; }
+        .notif-panel-head { padding: 14px 16px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+        .notif-panel-head h4 { font-size: 14px; font-weight: 700; }
+        .notif-clear { font-size: 11px; color: var(--primary); cursor: pointer; }
+        .notif-list-inner { overflow-y: auto; flex: 1; }
+
+        /* SETTINGS MODAL */
+        .settings-modal { max-width: 360px; width: 90%; }
+        .setting-row { display: flex; justify-content: space-between; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--border); }
+        .setting-row:last-child { border-bottom: none; }
+        .setting-label { font-size: 14px; }
+        .setting-sub { font-size: 11px; color: var(--subtext); margin-top: 2px; }
+        .toggle-switch { width: 44px; height: 24px; background: var(--border); border-radius: 12px; cursor: pointer; position: relative; transition: 0.2s; flex-shrink: 0; }
+        .toggle-switch.on { background: var(--primary); }
+        .toggle-switch::after { content: ''; position: absolute; width: 18px; height: 18px; background: white; border-radius: 50%; top: 3px; left: 3px; transition: 0.2s; }
+        .toggle-switch.on::after { left: calc(100% - 21px); }
+        input[type="checkbox"].setting-cb { display: none; }
+
+        /* AUTH PROMPT */
+        .auth-prompt-card { background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 32px 26px; width: 90%; max-width: 340px; text-align: center; }
+        .auth-prompt-card i { font-size: 50px; color: var(--primary); display: block; margin-bottom: 12px; }
+        .auth-prompt-card h3 { font-size: 18px; font-weight: 700; margin-bottom: 8px; }
+        .auth-prompt-card p { font-size: 13px; color: var(--subtext); margin-bottom: 22px; }
+        .auth-prompt-btns { display: flex; flex-direction: column; gap: 10px; }
+
+        /* NOTIF COUNT BADGE */
+        .notif-count { position: absolute; top: 5px; right: 5px; background: var(--down); color: white; font-size: 9px; font-weight: 700; width: 16px; height: 16px; border-radius: 50%; display: flex; align-items: center; justify-content: center; border: 2px solid var(--bg); }
+    </style>
+</head>
+<body>
+
+    <!-- LIVE TICKER -->
+    <div class="ticker-bar">
+        <div class="ticker-inner" id="ticker-inner">
+            <span class="ticker-item"><span class="ticker-sym">BTC/USDT</span><span class="ticker-price">Loading...</span></span>
+        </div>
+    </div>
+
+    <!-- NOTIFICATIONS PANEL -->
+    <div class="notif-panel" id="notif-panel">
+        <div class="notif-panel-head">
+            <h4><i class="ph ph-bell" style="margin-right:6px"></i>Notifications</h4>
+            <span class="notif-clear" onclick="clearNotifications()">Clear all</span>
+        </div>
+        <div class="notif-list-inner" id="notif-list"></div>
+    </div>
+
+    <!-- SIDEBAR OVERLAY -->
+    <div id="sidebar-overlay" onclick="toggleSidebar(); closeNotifPanel()"></div>
+
+    <!-- SIDEBAR -->
+    <aside id="sidebar">
+        <div class="sidebar-header">
+            <div class="user-avatar-large" id="side-avatar">?</div>
+            <div class="sidebar-username" id="side-username">Guest</div>
+            <div class="sidebar-uid" id="side-uid">Not signed in</div>
+            <div id="kyc-status-sidebar" style="margin-top:10px"></div>
+        </div>
+        <ul class="sidebar-menu" id="sidebar-menu-items">
+            <!-- Rendered by JS -->
+        </ul>
+    </aside>
+
+    <!-- IDENTITY VERIFICATION MODAL -->
+    <div id="id-modal-overlay" class="popup-overlay" style="z-index:3000">
+        <div style="background:var(--card);border:1px solid var(--border);border-radius:20px;width:90%;max-width:380px;padding:28px;position:relative;max-height:85vh;overflow-y:auto">
+            <i class="ph ph-x" onclick="closeIdModal()" style="position:absolute;right:18px;top:18px;cursor:pointer;color:var(--subtext);font-size:22px"></i>
+            <div style="text-align:center;margin-bottom:20px">
+                <i class="ph ph-shield-check" style="font-size:44px;color:var(--primary)"></i>
+                <h3 style="margin-top:8px;font-size:18px">Identity Verification</h3>
+                <p style="font-size:12px;color:var(--subtext);margin-top:4px">Verify to unlock full features</p>
+            </div>
+            <div id="id-modal-content"></div>
+        </div>
+    </div>
+
+    <!-- AUTH PROMPT MODAL -->
+    <div id="auth-prompt-overlay" class="popup-overlay" style="z-index:9000">
+        <div class="auth-prompt-card">
+            <i class="ph ph-lock-simple"></i>
+            <h3>Sign In Required</h3>
+            <p>Create a free account or sign in to access trading, portfolio and all features.</p>
+            <div class="auth-prompt-btns">
+                <button class="auth-btn" onclick="goToAuth('login')" style="display:flex">
+                    <i class="ph ph-sign-in"></i> Sign In
+                </button>
+                <button class="auth-btn btn-secondary" onclick="goToAuth('register')" style="display:flex;border:1px solid var(--border);background:transparent;color:var(--text)">
+                    <i class="ph ph-user-plus"></i> Create Account
+                </button>
+                <button onclick="closeAuthPrompt()" style="background:transparent;border:none;color:var(--subtext);cursor:pointer;font-size:13px;padding:6px">
+                    Continue as Guest
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- SETTINGS MODAL -->
+    <div id="settings-modal" class="popup-overlay" style="z-index:4000">
+        <div class="settings-modal">
+            <div style="background:var(--card);border:1px solid var(--border);border-radius:20px;overflow:hidden">
+                <div style="padding:18px 22px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center">
+                    <h3 style="font-size:16px;font-weight:700;display:flex;align-items:center;gap:8px"><i class="ph ph-gear" style="color:var(--primary)"></i> Settings</h3>
+                    <i class="ph ph-x" onclick="closeSettings()" style="cursor:pointer;color:var(--subtext);font-size:20px"></i>
+                </div>
+                <div style="padding:4px 22px 10px">
+                    <div class="setting-row">
+                        <div><div class="setting-label">Sound Effects</div><div class="setting-sub">Play sounds on trade results</div></div>
+                        <div id="toggle-sound" class="toggle-switch on" onclick="toggleSetting('sound', this)"></div>
+                    </div>
+                    <div class="setting-row">
+                        <div><div class="setting-label">Push Notifications</div><div class="setting-sub">Get alerts for trade outcomes</div></div>
+                        <div id="toggle-notif" class="toggle-switch on" onclick="toggleSetting('notif', this)"></div>
+                    </div>
+                    <div class="setting-row">
+                        <div><div class="setting-label">Live Price Ticker</div><div class="setting-sub">Scrolling price bar at top</div></div>
+                        <div id="toggle-ticker" class="toggle-switch on" onclick="toggleSetting('ticker', this)"></div>
+                    </div>
+                    <div class="setting-row">
+                        <div><div class="setting-label">P&L Display</div><div class="setting-sub">How profit/loss is shown</div></div>
+                        <select id="s-pnl-mode" style="background:var(--card2);border:1px solid var(--border);color:var(--text);padding:6px 10px;border-radius:8px;font-size:12px;outline:none">
+                            <option value="dollar">Dollar ($)</option>
+                            <option value="percent">Percent (%)</option>
+                            <option value="both">Both</option>
+                        </select>
+                    </div>
+                </div>
+                <div style="padding:16px 22px;border-top:1px solid var(--border)">
+                    <button class="auth-btn" onclick="saveSettings()" style="display:flex;height:44px">
+                        <i class="ph ph-floppy-disk"></i> Save Settings
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- APP VIEWS -->
+    <div class="app-container">
+
+        <!-- HOME -->
+        <main id="home-page" class="view active">
+            <header class="header">
+                <div class="user-chip" id="home-avatar" onclick="toggleSidebar()">?</div>
+                <div class="search-pill" onclick="switchTab('market-page', document.querySelectorAll('.nav-item')[1])">
+                    <i class="ph ph-magnifying-glass"></i> Search 50+ Markets
+                </div>
+                <div class="notif-btn" id="notif-btn" onclick="toggleNotif()" style="position:relative">
+                    <i class="ph ph-bell"></i>
+                    <span class="notif-dot" id="notif-dot" style="display:none"></span>
+                    <span class="notif-count" id="notif-count" style="display:none"></span>
+                </div>
+            </header>
+
+            <section class="balance-card">
+                <div class="balance-label"><i class="ph ph-wallet" style="font-size:14px"></i> Total Equity (USDT)</div>
+                <div class="balance-main" id="home-balance">$0.00</div>
+                <div class="balance-24h" id="home-pnl" style="color:var(--subtext)">All-time P&L: $0.00</div>
+                <div class="action-row">
+                    <button class="btn-deposit" onclick="openDeposit()">
+                        <i class="ph ph-arrow-circle-down" style="font-size:18px"></i> Deposit
+                    </button>
+                    <button class="btn-withdraw" onclick="openWithdrawal()">
+                        <i class="ph ph-arrow-circle-up" style="font-size:18px"></i> Withdraw
+                    </button>
+                </div>
+            </section>
+
+            <div class="section-header">
+                <h3>Watchlist</h3>
+                <span class="section-link" onclick="switchTab('market-page', document.querySelectorAll('.nav-item')[1])">All Markets <i class="ph ph-caret-right"></i></span>
+            </div>
+            <div class="fav-grid" id="fav-grid"></div>
+
+            <div class="section-header" style="margin-top:22px">
+                <h3>Top Movers</h3>
+                <span class="section-link" style="color:var(--subtext);font-size:12px">24h</span>
+            </div>
+            <div id="top-movers-list" class="movers-container"></div>
+        </main>
+
+        <!-- MARKET -->
+        <main id="market-page" class="view">
+            <h2 style="font-size:18px;font-weight:700;margin-bottom:16px">Markets</h2>
+            <div class="search-box">
+                <input type="text" id="mSearch" placeholder="Search coin name or symbol..." oninput="searchCoins()">
+            </div>
+            <div id="market-list" class="movers-container"></div>
+        </main>
+
+        <!-- TRADE -->
+        <main id="trade-page" class="view">
+            <h2 style="font-size:18px;font-weight:700;margin-bottom:14px">Trade</h2>
+            <div class="coin-selector" id="coin-selector"></div>
+            <div id="trade-terminal-render"></div>
+            <div style="margin-top:20px">
+                <div class="section-header">
+                    <h3>Active Positions</h3>
+                    <span id="active-count" style="font-size:12px;color:var(--primary);font-weight:700"></span>
+                </div>
+                <div id="predictions-list"></div>
+                <div class="section-header" style="margin-top:18px"><h3>Recent History</h3></div>
+                <div id="history-list-trade" class="movers-container"></div>
+            </div>
+        </main>
+
+        <!-- ASSETS — requires auth -->
+        <main id="assets-page" class="view">
+            <h2 style="font-size:18px;font-weight:700;margin-bottom:16px">My Portfolio</h2>
+            <div class="portfolio-header">
+                <p style="color:var(--subtext);font-size:13px;text-transform:uppercase;letter-spacing:0.5px">Total Value</p>
+                <div style="font-size:38px;font-weight:800;margin:6px 0" id="total-portfolio-value">$0.00</div>
+                <div class="pnl-badge" id="total-pnl-badge"><i class="ph-fill ph-trend-up"></i> +$0.00</div>
+            </div>
+            <div class="stats-grid">
+                <div class="stat-box-small"><small>Available Cash</small><p id="cash-balance" style="color:var(--up)">$0.00</p></div>
+                <div class="stat-box-small"><small>In Open Trades</small><p id="locked-balance" style="color:var(--primary)">$0.00</p></div>
+                <div class="stat-box-small"><small>Total Wins</small><p id="total-wins" style="color:var(--up)">0</p></div>
+                <div class="stat-box-small"><small>Win Rate</small><p id="win-rate">—</p></div>
+            </div>
+            <div class="assets-tabs">
+                <button class="tab-btn active" onclick="switchAssetSubTab('assets-holdings-view', this)">Assets</button>
+                <button class="tab-btn" onclick="switchAssetSubTab('assets-history-view', this)">History</button>
+            </div>
+            <div id="assets-holdings-view" class="asset-sub-view">
+                <div id="holdings-list"></div>
+            </div>
+            <div id="assets-history-view" class="asset-sub-view" style="display:none">
+                <div id="history-list-assets" class="movers-container"></div>
+            </div>
+        </main>
+    </div>
+
+    <!-- BOTTOM NAV -->
+    <nav class="bottom-nav">
+        <div class="nav-item active" onclick="switchTab('home-page', this)"><i class="ph ph-house"></i><span>Home</span></div>
+        <div class="nav-item" onclick="switchTab('market-page', this)"><i class="ph ph-chart-line-up"></i><span>Market</span></div>
+        <div class="nav-item" onclick="switchTab('trade-page', this)"><i class="ph ph-arrows-left-right"></i><span>Trade</span></div>
+        <div class="nav-item" onclick="switchTab('assets-page', this)"><i class="ph ph-wallet"></i><span>Assets</span></div>
+    </nav>
+
+    <!-- TRADE LIVE POPUP -->
+    <div id="trade-popup-overlay" class="popup-overlay">
+        <div class="trade-popup-card">
+            <div class="trade-popup-top">
+                <div class="pop-header">
+                    <div class="pop-coin-name">
+                        <span id="pop-direction-badge" class="pop-direction up">▲ UP</span>
+                        <span id="pop-coin-name">BTC/USDT</span>
+                    </div>
+                    <div class="pop-timer" id="pop-timer">00:00</div>
+                </div>
+                <div class="pop-stats">
+                    <div class="pop-stat-box"><small>Entry Price</small><p id="pop-entry">$0.00</p></div>
+                    <div class="pop-stat-box"><small>Live Price</small><p id="pop-current">$0.00</p></div>
+                </div>
+            </div>
+            <div class="trade-popup-bottom">
+                <div class="pop-pnl-section" id="pop-pnl-section">
+                    <div class="pop-pnl-label" id="pop-pnl-label">Profit on WIN (+100%)</div>
+                    <div class="pop-pnl-value" id="pop-pnl">+$0.00</div>
+                    <div class="pop-pnl-sub" id="pop-amount-sub">—</div>
+                </div>
+                <button class="close-pop-btn" onclick="closeTradePopup()"><i class="ph ph-minus"></i> Minimize</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- HISTORY RESULT POPUP -->
+    <div id="history-popup-overlay" class="popup-overlay">
+        <div class="history-card" id="history-card-content"></div>
+    </div>
+
+    <!-- DEPOSIT MODAL -->
+    <div id="deposit-modal" style="position:fixed;inset:0;background:rgba(0,0,0,0.88);display:none;align-items:flex-end;z-index:10000;backdrop-filter:blur(8px)">
+        <div style="width:100%;border-radius:24px 24px 0 0;background:var(--card);padding:28px;border-top:1px solid var(--border);max-height:90vh;overflow-y:auto">
+            <div style="width:40px;height:4px;background:var(--border);margin:-8px auto 22px;border-radius:10px"></div>
+            <h3 style="text-align:center;font-size:17px;margin-bottom:6px">Deposit Crypto</h3>
+            <p style="text-align:center;color:var(--subtext);font-size:12px;margin-bottom:24px">Select a network to get your deposit address</p>
+            <div style="display:flex;flex-direction:column;gap:10px">
+                <div class="network-item" onclick="showAddress('TRC20')">
+                    <div class="network-item-left"><div class="network-icon" style="background:rgba(240,185,11,0.1);color:var(--primary);font-weight:800">T</div><div><div style="font-weight:700">USDT (TRC20)</div><div style="font-size:11px;color:var(--subtext)">Tron Network · Low fees</div></div></div>
+                    <i class="ph ph-caret-right" style="color:var(--subtext)"></i>
+                </div>
+                <div class="network-item" onclick="showAddress('ERC20')">
+                    <div class="network-item-left"><div class="network-icon" style="background:rgba(97,132,234,0.1);color:#6184ea;font-weight:800">E</div><div><div style="font-weight:700">USDT (ERC20)</div><div style="font-size:11px;color:var(--subtext)">Ethereum Network</div></div></div>
+                    <i class="ph ph-caret-right" style="color:var(--subtext)"></i>
+                </div>
+                <div class="network-item" onclick="showAddress('BEP20')">
+                    <div class="network-item-left"><div class="network-icon" style="background:rgba(240,185,11,0.1);color:var(--primary);font-weight:800">B</div><div><div style="font-weight:700">USDT (BEP20)</div><div style="font-size:11px;color:var(--subtext)">BNB Smart Chain</div></div></div>
+                    <i class="ph ph-caret-right" style="color:var(--subtext)"></i>
+                </div>
+                <div class="network-item" onclick="showAddress('BTC')">
+                    <div class="network-item-left"><div class="network-icon" style="background:rgba(247,147,26,0.1);color:#f7931a;font-weight:800">₿</div><div><div style="font-weight:700">Bitcoin (BTC)</div><div style="font-size:11px;color:var(--subtext)">Bitcoin Network</div></div></div>
+                    <i class="ph ph-caret-right" style="color:var(--subtext)"></i>
+                </div>
+            </div>
+            <button onclick="closeDeposit()" style="width:100%;margin-top:18px;padding:14px;background:transparent;border:1px solid var(--border);color:var(--subtext);border-radius:12px;font-size:15px;cursor:pointer;">Cancel</button>
+        </div>
+    </div>
+
+    <!-- ADDRESS DISPLAY -->
+    <div id="address-display" style="position:fixed;inset:0;background:rgba(0,0,0,0.92);display:none;align-items:center;justify-content:center;z-index:10001;backdrop-filter:blur(8px)">
+        <div style="text-align:center;width:90%;max-width:380px;padding:32px;border-radius:24px;border:1px solid var(--border);background:var(--card)">
+            <div class="step-indicator"><div class="step-dot"></div><div class="step-dot active"></div></div>
+            <div id="selected-network-badge" style="display:inline-block;padding:5px 14px;border-radius:20px;background:rgba(240,185,11,0.1);color:var(--primary);font-size:12px;font-weight:700;margin-bottom:6px">USDT (TRC20)</div>
+            <h4 id="selected-network-name" style="font-size:16px;margin-bottom:5px">USDT (TRC20)</h4>
+            <p style="font-size:12px;color:var(--subtext);margin-bottom:22px">Only send the matching asset to this address</p>
+            <div style="background:white;padding:14px;border-radius:18px;display:inline-block;margin-bottom:22px;box-shadow:0 4px 20px rgba(0,0,0,0.3)">
+                <img id="qr-code" src="" style="width:170px;height:170px;display:block" onerror="this.style.display='none'">
+            </div>
+            <div style="background:#0d1017;padding:16px;border-radius:14px;border:1px solid var(--border);margin-bottom:22px;text-align:left">
+                <p style="font-size:10px;color:var(--subtext);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px">Wallet Address</p>
+                <p id="master-address" style="word-break:break-all;font-weight:600;font-size:13px;font-family:monospace;color:#fff;line-height:1.6"></p>
+            </div>
+            <button id="copy-addr-btn" class="auth-btn" onclick="copyAddress()" style="margin-bottom:10px;display:flex">
+                <i class="ph ph-copy"></i> Copy Address
+            </button>
+            <button onclick="closeAddress()" style="width:100%;padding:13px;background:transparent;border:1px solid var(--border);color:var(--subtext);border-radius:12px;font-size:14px;cursor:pointer">← Go Back</button>
+        </div>
+    </div>
+
+    <!-- WITHDRAW MODAL -->
+    <div id="withdraw-modal" style="position:fixed;inset:0;background:rgba(0,0,0,0.92);display:none;align-items:center;justify-content:center;z-index:10002;backdrop-filter:blur(8px)">
+        <div style="width:90%;max-width:400px;padding:28px;border-radius:24px;border:1px solid var(--border);background:var(--card);max-height:90vh;overflow-y:auto">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:22px">
+                <h3 style="font-size:17px;font-weight:700">Withdraw Funds</h3>
+                <i class="ph ph-x" onclick="closeWithdraw()" style="cursor:pointer;color:var(--subtext);font-size:20px"></i>
+            </div>
+            <div style="margin-bottom:14px">
+                <label style="font-size:12px;color:var(--subtext);display:block;margin-bottom:6px">Network</label>
+                <select id="withdraw-network" style="background:var(--card2);color:var(--text);border:1px solid var(--border);width:100%;padding:13px 14px;border-radius:12px;font-size:14px;outline:none">
+                    <option value="TRC20">USDT (TRC20)</option>
+                    <option value="ERC20">USDT (ERC20)</option>
+                    <option value="BEP20">USDT (BEP20)</option>
+                    <option value="BTC">Bitcoin (BTC)</option>
+                </select>
+            </div>
+            <div style="margin-bottom:14px">
+                <label style="font-size:12px;color:var(--subtext);display:block;margin-bottom:6px">Destination Address</label>
+                <input type="text" id="withdraw-address" class="auth-input" placeholder="Paste wallet address here" style="margin-bottom:0">
+            </div>
+            <div style="margin-bottom:20px">
+                <div style="display:flex;justify-content:space-between;margin-bottom:6px">
+                    <label style="font-size:12px;color:var(--subtext)">Amount (USDT)</label>
+                    <span id="draw-balance-display" style="font-size:12px;color:var(--primary);font-weight:700;cursor:pointer" onclick="setMaxWithdraw()">Max: $0.00</span>
+                </div>
+                <input type="number" id="withdraw-amount" class="auth-input" placeholder="Minimum $10.00" style="margin-bottom:8px">
+            </div>
+            <button id="withdraw-submit-btn" class="auth-btn" onclick="processWithdrawal()" style="display:flex;margin-bottom:10px">
+                <i class="ph ph-paper-plane-tilt"></i> Confirm Withdrawal
+            </button>
+            <div style="margin-top:20px;border-top:1px solid var(--border);padding-top:16px">
+                <p style="font-size:12px;color:var(--subtext);margin-bottom:10px;font-weight:600">Recent Requests</p>
+                <div id="user-history-list" style="max-height:130px;overflow-y:auto;display:flex;flex-direction:column;gap:8px"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST -->
+    <div id="toast"></div>
+
+    <script src="script.js"></script>
+    <script>
+        // Toggle setting switches
+        function toggleSetting(key, el) {
+            el.classList.toggle('on');
+            const s = JSON.parse(localStorage.getItem('userSettings') || '{}');
+            s[key] = el.classList.contains('on');
+            localStorage.setItem('userSettings', JSON.stringify(s));
+            // Apply settings live
+            if (key === 'ticker') {
+                document.querySelector('.ticker-bar').style.display = el.classList.contains('on') ? 'block' : 'none';
+            }
+        }
+        function saveSettings() {
+            const mode = document.getElementById('s-pnl-mode')?.value;
+            const s = JSON.parse(localStorage.getItem('userSettings') || '{}');
+            s.pnlMode = mode;
+            localStorage.setItem('userSettings', JSON.stringify(s));
+            closeSettings();
+            showToast('Settings saved', '✓');
+        }
+        function loadSettingsUI() {
+            const s = JSON.parse(localStorage.getItem('userSettings') || '{}');
+            const toggle = (id, key, def=true) => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                const val = s[key] !== undefined ? s[key] : def;
+                el.classList.toggle('on', val);
+            };
+            toggle('toggle-sound', 'sound');
+            toggle('toggle-notif', 'notif');
+            toggle('toggle-ticker', 'ticker');
+            const pnl = document.getElementById('s-pnl-mode');
+            if (pnl) pnl.value = s.pnlMode || 'dollar';
+        }
+        function openSettings() {
+            loadSettingsUI();
+            document.getElementById('settings-modal').classList.add('active');
+        }
+        function closeSettings() {
+            document.getElementById('settings-modal').classList.remove('active');
+        }
+        function clearNotifications() {
+            notifications = [];
+            localStorage.setItem('userNotifications', JSON.stringify(notifications));
+            renderNotifPanel();
+            renderNotifBadge();
+        }
+    </script>
+</body>
+</html>

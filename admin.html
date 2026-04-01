@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TradePro Elite | Admin Panel</title>
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        :root {
+            --bg: #0b0e11; --card: #1a1d24; --card2: #222631;
+            --primary: #f0b90b; --text: #eaecef; --sub: #848e9c;
+            --up: #0ecb81; --down: #f6465d; --border: #2b3139;
+            --sidebar-w: 220px;
+        }
+        body { background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; display: flex; min-height: 100vh; }
+
+        /* SIDEBAR NAV */
+        .sidebar-nav {
+            width: var(--sidebar-w); background: var(--card); border-right: 1px solid var(--border);
+            display: flex; flex-direction: column; position: fixed; top: 0; left: 0; height: 100vh; z-index: 100; overflow-y: auto;
+        }
+        .nav-brand { padding: 24px 20px; border-bottom: 1px solid var(--border); }
+        .nav-brand h2 { font-size: 16px; color: var(--primary); display: flex; align-items: center; gap: 8px; }
+        .nav-brand small { font-size: 10px; color: var(--sub); display: block; margin-top: 3px; }
+        .nav-section { padding: 20px 12px 10px; }
+        .nav-section-label { font-size: 10px; text-transform: uppercase; letter-spacing: 1px; color: var(--sub); padding: 0 8px; margin-bottom: 6px; }
+        .nav-item-admin {
+            display: flex; align-items: center; gap: 10px; padding: 10px 12px;
+            border-radius: 8px; cursor: pointer; font-size: 13px; color: var(--sub);
+            transition: 0.15s; border: 1px solid transparent; margin-bottom: 2px;
+        }
+        .nav-item-admin:hover { background: var(--card2); color: var(--text); }
+        .nav-item-admin.active { background: rgba(240,185,11,0.12); color: var(--primary); border-color: rgba(240,185,11,0.2); }
+        .nav-item-admin i { font-size: 18px; width: 20px; flex-shrink: 0; }
+        .nav-badge { margin-left: auto; background: var(--down); color: white; font-size: 10px; font-weight: bold; padding: 2px 6px; border-radius: 20px; min-width: 18px; text-align: center; }
+        .nav-footer { margin-top: auto; padding: 15px 12px; border-top: 1px solid var(--border); }
+        .status-dot { display: inline-block; width: 6px; height: 6px; background: var(--up); border-radius: 50%; margin-right: 6px; animation: pulse-dot 2s infinite; }
+        @keyframes pulse-dot { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+        /* MAIN CONTENT */
+        .main-content { margin-left: var(--sidebar-w); flex: 1; display: flex; flex-direction: column; min-height: 100vh; }
+        .top-bar { background: var(--card); border-bottom: 1px solid var(--border); padding: 16px 30px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 50; }
+        .top-bar h1 { font-size: 18px; font-weight: 700; }
+        .top-bar-right { display: flex; align-items: center; gap: 12px; }
+        .refresh-btn { background: transparent; border: 1px solid var(--border); color: var(--sub); padding: 8px 16px; border-radius: 8px; cursor: pointer; display: flex; align-items: center; gap: 6px; font-size: 13px; transition: 0.2s; }
+        .refresh-btn:hover { border-color: var(--primary); color: var(--primary); }
+        .live-pill { background: rgba(14,203,129,0.1); color: var(--up); font-size: 11px; font-weight: bold; padding: 5px 12px; border-radius: 20px; border: 1px solid rgba(14,203,129,0.2); display: flex; align-items: center; gap: 5px; }
+
+        .content-area { padding: 25px 30px; flex: 1; }
+
+        /* SECTIONS */
+        .section { display: none; }
+        .section.active { display: block; }
+
+        /* STATS ROW */
+        .stats-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 15px; margin-bottom: 25px; }
+        .stat-card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 20px; position: relative; overflow: hidden; }
+        .stat-card::before { content: ''; position: absolute; top: 0; left: 0; width: 4px; height: 100%; }
+        .stat-card.yellow::before { background: var(--primary); }
+        .stat-card.green::before { background: var(--up); }
+        .stat-card.blue::before { background: #3498db; }
+        .stat-card.purple::before { background: #9b59b6; }
+        .stat-card.red::before { background: var(--down); }
+        .stat-card small { font-size: 11px; color: var(--sub); text-transform: uppercase; letter-spacing: 0.5px; display: block; margin-bottom: 8px; }
+        .stat-card h2 { font-size: 26px; font-weight: 700; }
+        .stat-card .trend { font-size: 11px; margin-top: 5px; }
+
+        /* CARDS */
+        .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; margin-bottom: 20px; }
+        .card-header { padding: 18px 22px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+        .card-header h3 { font-size: 15px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+        .card-header h3 i { color: var(--primary); font-size: 18px; }
+        .card-body { padding: 20px 22px; }
+
+        /* TABLES */
+        .tbl-wrap { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; min-width: 600px; }
+        thead th { font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--sub); padding: 12px 14px; background: rgba(255,255,255,0.02); border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; }
+        tbody td { padding: 14px; border-bottom: 1px solid var(--border); font-size: 13px; vertical-align: middle; }
+        tbody tr:last-child td { border-bottom: none; }
+        tbody tr:hover { background: rgba(255,255,255,0.02); }
+        .empty-row td { text-align: center; color: var(--sub); padding: 40px 14px; }
+
+        /* BADGES */
+        .badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+        .badge-pending { background: rgba(240,185,11,0.15); color: var(--primary); }
+        .badge-verified { background: rgba(14,203,129,0.15); color: var(--up); }
+        .badge-rejected { background: rgba(246,70,93,0.15); color: var(--down); }
+        .badge-buy { background: rgba(14,203,129,0.15); color: var(--up); }
+        .badge-sell { background: rgba(246,70,93,0.15); color: var(--down); }
+        .badge-win { background: rgba(14,203,129,0.15); color: var(--up); }
+        .badge-loss { background: rgba(246,70,93,0.15); color: var(--down); }
+
+        /* BUTTONS */
+        .btn { border: none; padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; transition: 0.15s; display: inline-flex; align-items: center; gap: 4px; }
+        .btn:hover { opacity: 0.85; transform: translateY(-1px); }
+        .btn-green { background: var(--up); color: #000; }
+        .btn-red { background: var(--down); color: #fff; }
+        .btn-yellow { background: var(--primary); color: #000; }
+        .btn-gray { background: #2b3139; color: var(--text); }
+        .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--sub); }
+
+        /* FORM INPUTS */
+        .form-group { margin-bottom: 15px; }
+        .form-group label { font-size: 12px; color: var(--sub); display: block; margin-bottom: 6px; }
+        .form-input { background: var(--card2); border: 1px solid var(--border); color: var(--text); padding: 10px 14px; border-radius: 8px; width: 100%; font-size: 14px; transition: 0.2s; }
+        .form-input:focus { border-color: var(--primary); outline: none; }
+        .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+
+        /* KYC CARDS */
+        .kyc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 20px; }
+        .kyc-card { background: var(--card2); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; }
+        .kyc-card-head { padding: 16px 18px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+        .kyc-card-body { padding: 18px; }
+        .kyc-info-row { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 10px; }
+        .kyc-info-row span:first-child { color: var(--sub); }
+        .kyc-img-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0; }
+        .kyc-img-label { font-size: 10px; color: var(--sub); text-transform: uppercase; margin-bottom: 4px; }
+        .kyc-img-label + img { width: 100%; border-radius: 8px; border: 1px solid var(--border); }
+
+        /* TRADE FORCE PANEL */
+        .trade-force-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+        .force-set-label { font-size: 10px; font-weight: 700; padding: 3px 7px; border-radius: 4px; }
+        .force-win-set { background: rgba(14,203,129,0.15); color: var(--up); }
+        .force-loss-set { background: rgba(246,70,93,0.15); color: var(--down); }
+
+        /* BALANCE EDITOR */
+        .balance-edit-row { display: flex; align-items: center; gap: 8px; }
+        .balance-input { background: var(--card2); border: 1px solid var(--border); color: var(--text); padding: 6px 10px; border-radius: 6px; width: 110px; font-size: 13px; }
+        .balance-input:focus { border-color: var(--primary); outline: none; }
+
+        /* TOAST */
+        #admin-toast { position: fixed; bottom: 30px; right: 30px; background: var(--card2); border: 1px solid var(--border); color: var(--text); padding: 14px 22px; border-radius: 12px; font-size: 14px; font-weight: 500; box-shadow: 0 10px 30px rgba(0,0,0,0.4); z-index: 9999; transition: 0.3s; opacity: 0; transform: translateY(20px); pointer-events: none; display: flex; align-items: center; gap: 10px; }
+        #admin-toast.show { opacity: 1; transform: translateY(0); }
+
+        /* SCROLLBAR */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #2b3139; border-radius: 10px; }
+
+        /* TRADE HISTORY TABLE */
+        .mono { font-family: 'Courier New', monospace; font-size: 12px; }
+        .avatar-sm { width: 32px; height: 32px; border-radius: 50%; background: var(--primary); color: #000; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 12px; flex-shrink: 0; }
+
+        @media (max-width: 768px) {
+            .sidebar-nav { display: none; }
+            .main-content { margin-left: 0; }
+            .content-area { padding: 15px; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<nav class="sidebar-nav">
+    <div class="nav-brand">
+        <h2><i class="ph-fill ph-chart-line-up"></i> TradePro</h2>
+        <small>Admin Control Panel</small>
+    </div>
+    <div class="nav-section">
+        <div class="nav-section-label">Overview</div>
+        <div class="nav-item-admin active" onclick="showSection('dash', this)"><i class="ph ph-squares-four"></i> Dashboard</div>
+        <div class="nav-item-admin" onclick="showSection('live-trades', this)" id="nav-live"><i class="ph ph-chart-line"></i> Live Trades <span class="nav-badge" id="badge-trades">0</span></div>
+        <div class="nav-item-admin" onclick="showSection('trade-history', this)"><i class="ph ph-clock-counter-clockwise"></i> Trade History</div>
+    </div>
+    <div class="nav-section">
+        <div class="nav-section-label">Users</div>
+        <div class="nav-item-admin" onclick="showSection('user-accounts', this)"><i class="ph ph-users"></i> Accounts & Credentials</div>
+        <div class="nav-item-admin" onclick="showSection('kyc-center', this)" id="nav-kyc"><i class="ph ph-identification-card"></i> KYC Center <span class="nav-badge" id="badge-kyc" style="display:none">0</span></div>
+    </div>
+    <div class="nav-section">
+        <div class="nav-section-label">Finance</div>
+        <div class="nav-item-admin" onclick="showSection('withdrawals', this)" id="nav-wdr"><i class="ph ph-arrow-circle-up-right"></i> Withdrawals <span class="nav-badge" id="badge-wdr">0</span></div>
+        <div class="nav-item-admin" onclick="showSection('wallets', this)"><i class="ph ph-wallet"></i> Deposit Wallets</div>
+    </div>
+    <div class="nav-footer">
+        <div style="font-size:12px; color:var(--sub); display:flex; align-items:center;">
+            <span class="status-dot"></span> System Online
+        </div>
+        <div style="font-size:11px; color:#444; margin-top:5px;" id="last-refresh-foot">--</div>
+    </div>
+</nav>
+
+<!-- MAIN -->
+<div class="main-content">
+    <div class="top-bar">
+        <h1 id="section-title">Dashboard</h1>
+        <div class="top-bar-right">
+            <div class="live-pill"><span class="status-dot"></span> Live</div>
+            <button class="refresh-btn" onclick="initAdmin()"><i class="ph ph-arrows-clockwise"></i> Refresh</button>
+        </div>
+    </div>
+
+    <div class="content-area">
+
+        <!-- DASHBOARD -->
+        <div id="section-dash" class="section active">
+            <div class="stats-row">
+                <div class="stat-card yellow"><small>Total Users</small><h2 id="s-users">0</h2><div class="trend" style="color:var(--sub)">Registered accounts</div></div>
+                <div class="stat-card green"><small>Active Trades</small><h2 id="s-trades">0</h2><div class="trend" style="color:var(--sub)">Currently open</div></div>
+                <div class="stat-card blue"><small>Pending Withdrawals</small><h2 id="s-wdr">0</h2><div class="trend" style="color:var(--sub)">Awaiting action</div></div>
+                <div class="stat-card purple"><small>KYC Pending</small><h2 id="s-kyc">0</h2><div class="trend" style="color:var(--sub)">Awaiting review</div></div>
+                <div class="stat-card red"><small>Total Volume</small><h2 id="s-vol">$0</h2><div class="trend" style="color:var(--sub)">All-time traded</div></div>
+            </div>
+
+            <!-- Recent live trades preview -->
+            <div class="card">
+                <div class="card-header"><h3><i class="ph ph-chart-line"></i> Live Trades Snapshot</h3><button class="btn btn-yellow" onclick="showSection('live-trades', document.querySelector('[onclick*=live-trades]'))">View All</button></div>
+                <div class="tbl-wrap">
+                    <table>
+                        <thead><tr><th>User</th><th>Pair</th><th>Amount</th><th>Direction</th><th>Entry Price</th><th>Profit (100%)</th><th>Time Left</th><th>Force Outcome</th></tr></thead>
+                        <tbody id="dash-trades-body"><tr class="empty-row"><td colspan="8">No live trades at the moment</td></tr></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Recent withdrawals preview -->
+            <div class="card">
+                <div class="card-header"><h3><i class="ph ph-arrow-circle-up-right"></i> Recent Withdrawal Requests</h3><button class="btn btn-yellow" onclick="showSection('withdrawals', document.querySelector('[onclick*=withdrawals]'))">View All</button></div>
+                <div class="tbl-wrap">
+                    <table>
+                        <thead><tr><th>User</th><th>Network</th><th>Amount</th><th>Date</th><th>Status</th><th>Actions</th></tr></thead>
+                        <tbody id="dash-wdr-body"><tr class="empty-row"><td colspan="6">No withdrawal requests</td></tr></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- LIVE TRADES -->
+        <div id="section-live-trades" class="section">
+            <div class="stats-row" style="grid-template-columns: repeat(3, 1fr);">
+                <div class="stat-card green"><small>Open Positions</small><h2 id="lt-count">0</h2></div>
+                <div class="stat-card yellow"><small>Total Staked</small><h2 id="lt-staked">$0</h2></div>
+                <div class="stat-card blue"><small>Potential Payout</small><h2 id="lt-payout">$0</h2></div>
+            </div>
+            <div class="card">
+                <div class="card-header">
+                    <h3><i class="ph ph-chart-line"></i> All Active User Trades</h3>
+                    <span style="font-size:12px; color:var(--sub)">Force outcome overrides trade resolution</span>
+                </div>
+                <div class="tbl-wrap">
+                    <table>
+                        <thead><tr><th>User</th><th>Pair</th><th>Direction</th><th>Amount</th><th>Entry Price</th><th>Potential Win (+100%)</th><th>Potential Loss (-100%)</th><th>Time Remaining</th><th>Force Outcome</th></tr></thead>
+                        <tbody id="live-trades-body"><tr class="empty-row"><td colspan="9">No active trades</td></tr></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- TRADE HISTORY -->
+        <div id="section-trade-history" class="section">
+            <div class="stats-row" style="grid-template-columns: repeat(4, 1fr);">
+                <div class="stat-card yellow"><small>Total Trades</small><h2 id="th-total">0</h2></div>
+                <div class="stat-card green"><small>Wins</small><h2 id="th-wins">0</h2></div>
+                <div class="stat-card red"><small>Losses</small><h2 id="th-losses">0</h2></div>
+                <div class="stat-card blue"><small>Total P&L Paid</small><h2 id="th-pnl">$0</h2></div>
+            </div>
+            <div class="card">
+                <div class="card-header"><h3><i class="ph ph-clock-counter-clockwise"></i> Complete Trade History (All Users)</h3></div>
+                <div class="tbl-wrap">
+                    <table>
+                        <thead><tr><th>Date</th><th>User</th><th>Pair</th><th>Direction</th><th>Amount</th><th>Entry</th><th>Exit</th><th>Result</th><th>P&L</th></tr></thead>
+                        <tbody id="trade-history-body"><tr class="empty-row"><td colspan="9">No trade history</td></tr></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- USER ACCOUNTS -->
+        <div id="section-user-accounts" class="section">
+            <div class="card">
+                <div class="card-header"><h3><i class="ph ph-lock-key"></i> User Accounts & Login Credentials</h3><span style="font-size:11px; color:var(--sub)">Full account data including credentials</span></div>
+                <div class="tbl-wrap">
+                    <table>
+                        <thead><tr><th>Avatar</th><th>UID</th><th>Username</th><th>Password</th><th>Email</th><th>Balance</th><th>KYC</th><th>Last Login</th><th>Total Trades</th><th>Win Rate</th><th>Actions</th></tr></thead>
+                        <tbody id="user-accounts-body"><tr class="empty-row"><td colspan="11">No users registered</td></tr></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- KYC CENTER -->
+        <div id="section-kyc-center" class="section">
+            <div class="card" style="margin-bottom:20px;">
+                <div class="card-header"><h3><i class="ph ph-identification-card"></i> KYC Verification Center</h3><span style="font-size:11px; color:var(--sub)">Review submitted documents and approve users</span></div>
+                <div class="card-body">
+                    <div id="kyc-grid-wrap" class="kyc-grid"><p style="color:var(--sub)">No KYC submissions yet.</p></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- WITHDRAWALS -->
+        <div id="section-withdrawals" class="section">
+            <div class="stats-row" style="grid-template-columns: repeat(3,1fr);">
+                <div class="stat-card yellow"><small>Pending</small><h2 id="wdr-pending">0</h2></div>
+                <div class="stat-card green"><small>Approved</small><h2 id="wdr-approved">0</h2></div>
+                <div class="stat-card red"><small>Rejected</small><h2 id="wdr-rejected">0</h2></div>
+            </div>
+            <div class="card">
+                <div class="card-header"><h3><i class="ph ph-arrow-circle-up-right"></i> All Withdrawal Requests</h3></div>
+                <div class="tbl-wrap">
+                    <table>
+                        <thead><tr><th>Request ID</th><th>User</th><th>Network</th><th>Amount</th><th>Destination Address</th><th>Date</th><th>Status</th><th>Actions</th></tr></thead>
+                        <tbody id="wdr-all-body"><tr class="empty-row"><td colspan="8">No requests yet</td></tr></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- DEPOSIT WALLETS -->
+        <div id="section-wallets" class="section">
+            <div class="card">
+                <div class="card-header"><h3><i class="ph ph-wallet"></i> System Deposit Wallet Addresses</h3><span style="font-size:11px; color:var(--sub)">Shown to users when they click Deposit</span></div>
+                <div class="card-body">
+                    <div class="form-grid">
+                        <div class="form-group"><label>USDT — TRC20 (Tron)</label><input type="text" class="form-input" id="trc-addr" placeholder="TRC20 wallet address"></div>
+                        <div class="form-group"><label>USDT — ERC20 (Ethereum)</label><input type="text" class="form-input" id="erc-addr" placeholder="ERC20 wallet address"></div>
+                        <div class="form-group"><label>USDT — BEP20 (BNB Chain)</label><input type="text" class="form-input" id="bnb-addr" placeholder="BEP20 wallet address"></div>
+                        <div class="form-group"><label>Bitcoin — BTC</label><input type="text" class="form-input" id="btc-addr" placeholder="Bitcoin wallet address"></div>
+                    </div>
+                    <button onclick="saveSystemWallets()" class="btn btn-yellow" style="padding:12px 30px; font-size:14px; border-radius:10px; margin-top:10px;"><i class="ph ph-floppy-disk"></i> Save Addresses</button>
+                    <div id="wallet-preview" style="margin-top:25px; border-top:1px solid var(--border); padding-top:20px;">
+                        <p style="font-size:13px; color:var(--sub); margin-bottom:15px;">Current saved addresses:</p>
+                        <div id="wallet-list" style="display:flex; flex-direction:column; gap:10px;"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div><!-- /content-area -->
+</div><!-- /main-content -->
+
+<div id="admin-toast"></div>
+
+<script>
+const SECTIONS = ['dash','live-trades','trade-history','user-accounts','kyc-center','withdrawals','wallets'];
+const TITLES = { dash:'Dashboard', 'live-trades':'Live Trades', 'trade-history':'Trade History', 'user-accounts':'User Accounts', 'kyc-center':'KYC Center', withdrawals:'Withdrawals', wallets:'Deposit Wallets' };
+
+function showSection(id, el) {
+    SECTIONS.forEach(s => document.getElementById('section-'+s).classList.remove('active'));
+    document.getElementById('section-'+id).classList.add('active');
+    document.querySelectorAll('.nav-item-admin').forEach(n => n.classList.remove('active'));
+    if (el) el.classList.add('active');
+    document.getElementById('section-title').innerText = TITLES[id] || id;
+    initAdmin();
+}
+
+function toast(msg, color) {
+    const t = document.getElementById('admin-toast');
+    t.innerHTML = `<i class="ph-fill ph-check-circle" style="color:${color||'var(--up)'}"></i> ${msg}`;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+function initAdmin() {
+    const now = new Date().toLocaleTimeString();
+    document.getElementById('last-refresh-foot').innerText = 'Refreshed ' + now;
+
+    const users = JSON.parse(localStorage.getItem('registeredUsers') || '[]');
+    const trades = JSON.parse(localStorage.getItem('activeTrades') || '[]');
+    const history = JSON.parse(localStorage.getItem('tradeHistory') || '[]');
+    const requests = JSON.parse(localStorage.getItem('withdrawalRequests') || '[]');
+    const overrides = JSON.parse(localStorage.getItem('tradeOverrides') || '{}');
+
+    // --- BADGES ---
+    const pendingWdr = requests.filter(r => r.status === 'Pending').length;
+    const kycPending = users.filter(u => u.verificationRequested && !u.isVerified).length;
+
+    document.getElementById('badge-trades').innerText = trades.length;
+    document.getElementById('badge-wdr').innerText = pendingWdr;
+    if (kycPending > 0) {
+        document.getElementById('badge-kyc').style.display = '';
+        document.getElementById('badge-kyc').innerText = kycPending;
+    } else {
+        document.getElementById('badge-kyc').style.display = 'none';
+    }
+
+    // --- DASHBOARD STATS ---
+    const totalVol = history.reduce((s,h) => s + h.amount, 0);
+    document.getElementById('s-users').innerText = users.length;
+    document.getElementById('s-trades').innerText = trades.length;
+    document.getElementById('s-wdr').innerText = pendingWdr;
+    document.getElementById('s-kyc').innerText = kycPending;
+    document.getElementById('s-vol').innerText = '$' + totalVol.toLocaleString(undefined,{maximumFractionDigits:0});
+
+    renderDashTrades(trades, overrides);
+    renderDashWithdrawals(requests);
+    renderLiveTrades(trades, overrides);
+    renderTradeHistory(history, users);
+    renderUserAccounts(users, history);
+    renderKYC(users);
+    renderWithdrawals(requests);
+    loadWallets();
+}
+
+function fmt(n, dec=2) { return '$'+parseFloat(n||0).toLocaleString(undefined,{minimumFractionDigits:dec,maximumFractionDigits:dec}); }
+function fmtPrice(n) { return '$'+parseFloat(n||0).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:4}); }
+function timeLeft(expiry) {
+    const s = Math.max(0, Math.ceil((expiry - Date.now())/1000));
+    return Math.floor(s/60)+':'+(s%60).toString().padStart(2,'0');
+}
+function userAvatar(name) {
+    return `<div class="avatar-sm">${(name||'?').substring(0,2).toUpperCase()}</div>`;
+}
+
+// --- DASHBOARD ---
+function renderDashTrades(trades, overrides) {
+    const body = document.getElementById('dash-trades-body');
+    if (!trades.length) { body.innerHTML = '<tr class="empty-row"><td colspan="8">No live trades</td></tr>'; return; }
+    body.innerHTML = trades.slice(0,5).map(t => tradeRow(t, overrides, 8)).join('');
+}
+function renderDashWithdrawals(requests) {
+    const body = document.getElementById('dash-wdr-body');
+    const recent = requests.slice().reverse().slice(0,5);
+    if (!recent.length) { body.innerHTML = '<tr class="empty-row"><td colspan="6">No withdrawal requests</td></tr>'; return; }
+    body.innerHTML = recent.map((r,i) => {
+        const realIdx = requests.length - 1 - i;
+        return wdrRow(r, realIdx, 6, true);
+    }).join('');
+}
+
+// --- LIVE TRADES ---
+function renderLiveTrades(trades, overrides) {
+    const body = document.getElementById('live-trades-body');
+    const staked = trades.reduce((s,t) => s+t.amount,0);
+    const payout = trades.reduce((s,t) => s+(t.amount*1.0),0);
+    document.getElementById('lt-count').innerText = trades.length;
+    document.getElementById('lt-staked').innerText = fmt(staked,0);
+    document.getElementById('lt-payout').innerText = fmt(payout,0);
+
+    if (!trades.length) { body.innerHTML = '<tr class="empty-row"><td colspan="9">No active trades</td></tr>'; return; }
+    body.innerHTML = trades.map(t => tradeRow(t, overrides, 9)).join('');
+}
+
+function tradeRow(t, overrides, cols) {
+    const cur = overrides[t.id];
+    const profit = (t.amount * 1.0).toFixed(2);
+    const loss = t.amount.toFixed(2);
+    const tl = timeLeft(t.expiry);
+    const isExpiring = (t.expiry - Date.now()) < 30000;
+    const colDiff = cols === 9 ? `
+        <td style="color:var(--up); font-weight:700">+${fmt(profit)}</td>
+        <td style="color:var(--down); font-weight:700">-${fmt(loss)}</td>
+    ` : `<td style="color:var(--up); font-weight:700">+${fmt(profit)}</td>`;
+    return `
+    <tr>
+        <td><div style="display:flex;align-items:center;gap:8px;">${userAvatar(t.username)}<div><b>${t.username||'User'}</b><br><small class="mono" style="color:var(--sub)">${t.uid}</small></div></div></td>
+        <td><b>${t.pair||t.coin+'/USDT'}</b></td>
+        <td><span class="badge badge-${t.type==='buy'?'buy':'sell'}">${t.type==='buy'?'▲ UP':'▼ DOWN'}</span></td>
+        <td style="color:var(--primary);font-weight:700">${fmt(t.amount)}</td>
+        <td class="mono">${fmtPrice(t.entryPrice)}</td>
+        ${colDiff}
+        <td><span style="color:${isExpiring?'var(--down)':'var(--sub)'}; font-family:monospace; font-size:13px; font-weight:${isExpiring?700:400}">${tl}</span></td>
+        <td>
+            <div class="trade-force-row">
+                <button class="btn btn-green" onclick="setOverride('${t.id}','win')"><i class="ph ph-trophy"></i> WIN</button>
+                <button class="btn btn-red" onclick="setOverride('${t.id}','loss')"><i class="ph ph-x-circle"></i> LOSS</button>
+                ${cur ? `<span class="force-set-label force-${cur}-set">● ${cur.toUpperCase()} SET</span>` : ''}
+            </div>
+        </td>
+    </tr>`;
+}
+
+// --- TRADE HISTORY ---
+function renderTradeHistory(history, users) {
+    const body = document.getElementById('trade-history-body');
+    const wins = history.filter(h => h.result==='WIN').length;
+    const losses = history.filter(h => h.result==='LOSS').length;
+    const totalPnl = history.reduce((s,h) => s+h.pnl, 0);
+    document.getElementById('th-total').innerText = history.length;
+    document.getElementById('th-wins').innerText = wins;
+    document.getElementById('th-losses').innerText = losses;
+    document.getElementById('th-pnl').innerText = (totalPnl>=0?'+':'')+fmt(totalPnl);
+
+    if (!history.length) { body.innerHTML = '<tr class="empty-row"><td colspan="9">No trade history</td></tr>'; return; }
+    body.innerHTML = history.slice(0,100).map(h => `
+    <tr>
+        <td style="font-size:11px;color:var(--sub)">${h.date||'--'}</td>
+        <td><div style="display:flex;align-items:center;gap:8px;">${userAvatar(h.username)}<b>${h.username||'User'}</b></div></td>
+        <td><b>${h.pair||h.coin+'/USDT'}</b></td>
+        <td><span class="badge badge-${h.type==='buy'?'buy':'sell'}">${h.type==='buy'?'▲ UP':'▼ DOWN'}</span></td>
+        <td style="color:var(--primary);font-weight:700">${fmt(h.amount)}</td>
+        <td class="mono">${fmtPrice(h.entryPrice)}</td>
+        <td class="mono">${fmtPrice(h.exitPrice)}</td>
+        <td><span class="badge badge-${h.result==='WIN'?'win':'loss'}">${h.result==='WIN'?'✓ WIN':'✗ LOSS'}</span></td>
+        <td style="color:${h.pnl>=0?'var(--up)':'var(--down)'};font-weight:700">${h.pnl>=0?'+':''}${fmt(h.pnl)}</td>
+    </tr>`).join('');
+}
+
+// --- USER ACCOUNTS ---
+function renderUserAccounts(users, history) {
+    const body = document.getElementById('user-accounts-body');
+    if (!users.length) { body.innerHTML = '<tr class="empty-row"><td colspan="11">No users registered yet</td></tr>'; return; }
+    body.innerHTML = users.map((u, idx) => {
+        const userHistory = history.filter(h => h.uid === u.uid);
+        const wins = userHistory.filter(h => h.result==='WIN').length;
+        const winRate = userHistory.length > 0 ? ((wins/userHistory.length)*100).toFixed(0)+'%' : '--';
+        return `
+        <tr>
+            <td>${userAvatar(u.username)}</td>
+            <td><span class="mono" style="color:var(--primary)">${u.uid}</span></td>
+            <td><b>${u.username}</b></td>
+            <td>
+                <div style="display:flex;align-items:center;gap:6px;">
+                    <span class="mono" id="pw-${idx}" style="color:var(--sub);filter:blur(4px);transition:0.3s">${u.password}</span>
+                    <button class="btn btn-gray" style="padding:3px 8px;font-size:11px" onclick="togglePw('pw-${idx}')"><i class="ph ph-eye"></i></button>
+                </div>
+            </td>
+            <td style="color:var(--sub);font-size:12px">${u.email||'—'}</td>
+            <td>
+                <div class="balance-edit-row">
+                    <input class="balance-input" id="bal-${idx}" value="${parseFloat(u.balance||0).toFixed(2)}" type="number" min="0" step="0.01">
+                    <button class="btn btn-yellow" style="padding:5px 10px" onclick="saveBalance(${idx})"><i class="ph ph-floppy-disk"></i></button>
+                </div>
+            </td>
+            <td>
+                <span class="badge badge-${u.isVerified?'verified':u.verificationRequested?'pending':'rejected'}">
+                    ${u.isVerified?'✓ Verified':u.verificationRequested?'⏳ Pending':'Not Submitted'}
+                </span>
+            </td>
+            <td style="font-size:11px;color:var(--sub)">${u.lastLoginDate||'Never'}</td>
+            <td style="text-align:center">${userHistory.length}</td>
+            <td><span style="color:${wins>userHistory.length/2?'var(--up)':'var(--sub)'}">${winRate}</span></td>
+            <td>
+                <button class="btn btn-${u.isVerified?'gray':'green'}" onclick="toggleVerify(${idx})" style="margin-bottom:4px;width:90px">
+                    ${u.isVerified?'Unverify':'Verify KYC'}
+                </button>
+            </td>
+        </tr>`;
+    }).join('');
+}
+
+function togglePw(id) {
+    const el = document.getElementById(id);
+    el.style.filter = el.style.filter === 'none' ? 'blur(4px)' : 'none';
+}
+
+function saveBalance(index) {
+    let users = JSON.parse(localStorage.getItem('registeredUsers') || '[]');
+    const newVal = parseFloat(document.getElementById('bal-'+index).value);
+    if (isNaN(newVal) || newVal < 0) return;
+    users[index].balance = newVal.toFixed(2);
+    localStorage.setItem('registeredUsers', JSON.stringify(users));
+    toast(`Balance updated for ${users[index].username} → $${newVal.toFixed(2)}`);
+}
+
+function toggleVerify(index) {
+    let users = JSON.parse(localStorage.getItem('registeredUsers') || '[]');
+    users[index].isVerified = !users[index].isVerified;
+    if (users[index].isVerified) users[index].verificationRequested = false;
+    localStorage.setItem('registeredUsers', JSON.stringify(users));
+    toast(users[index].isVerified ? `${users[index].username} verified!` : `${users[index].username} unverified`, users[index].isVerified?'var(--up)':'var(--down)');
+    initAdmin();
+}
+
+// --- KYC ---
+function renderKYC(users) {
+    const wrap = document.getElementById('kyc-grid-wrap');
+    const kycUsers = users.filter(u => u.verificationRequested || u.kycData || u.isVerified);
+    if (!kycUsers.length) { wrap.innerHTML = '<p style="color:var(--sub)">No KYC submissions yet.</p>'; return; }
+    wrap.innerHTML = kycUsers.map(u => {
+        const kyc = u.kycData || {};
+        const uIdx = JSON.parse(localStorage.getItem('registeredUsers') || '[]').indexOf(u);
+        return `
+        <div class="kyc-card">
+            <div class="kyc-card-head">
+                <div style="display:flex;align-items:center;gap:10px;">${userAvatar(u.username)}<div><b>${u.username}</b><br><small class="mono" style="color:var(--sub)">${u.uid}</small></div></div>
+                <span class="badge badge-${u.isVerified?'verified':u.verificationRequested?'pending':'rejected'}">${u.isVerified?'✓ Verified':u.verificationRequested?'⏳ Pending':'Not Verified'}</span>
+            </div>
+            <div class="kyc-card-body">
+                <div class="kyc-info-row"><span>Full Name</span><span>${kyc.fullName||'—'}</span></div>
+                <div class="kyc-info-row"><span>Country</span><span>${kyc.country||'—'}</span></div>
+                <div class="kyc-info-row"><span>ID / Passport</span><span class="mono">${kyc.idNumber||'—'}</span></div>
+                <div class="kyc-info-row"><span>Submitted</span><span style="font-size:11px">${u.kycDate||'Unknown'}</span></div>
+                ${kyc.frontImg ? `
+                <div class="kyc-img-row">
+                    <div><div class="kyc-img-label">Front Side</div><img src="${kyc.frontImg}" alt="Front"></div>
+                    <div><div class="kyc-img-label">Back Side</div><img src="${kyc.backImg||''}" alt="Back"></div>
+                </div>` : '<p style="font-size:12px;color:var(--sub);margin-bottom:12px">No documents uploaded</p>'}
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;">
+                    <button class="btn btn-green" onclick="kycApprove('${u.uid}')"><i class="ph ph-check"></i> Approve</button>
+                    <button class="btn btn-red" onclick="kycReject('${u.uid}')"><i class="ph ph-x"></i> Reject</button>
+                </div>
+            </div>
+        </div>`;
+    }).join('');
+}
+
+function kycApprove(uid) {
+    let users = JSON.parse(localStorage.getItem('registeredUsers') || '[]');
+    const idx = users.findIndex(u => u.uid === uid);
+    if (idx > -1) { users[idx].isVerified = true; users[idx].verificationRequested = false; localStorage.setItem('registeredUsers', JSON.stringify(users)); }
+    toast('Identity approved!'); initAdmin();
+}
+function kycReject(uid) {
+    let users = JSON.parse(localStorage.getItem('registeredUsers') || '[]');
+    const idx = users.findIndex(u => u.uid === uid);
+    if (idx > -1) { users[idx].isVerified = false; users[idx].verificationRequested = false; localStorage.setItem('registeredUsers', JSON.stringify(users)); }
+    toast('Identity rejected.', 'var(--down)'); initAdmin();
+}
+
+// --- WITHDRAWALS ---
+function renderWithdrawals(requests) {
+    const body = document.getElementById('wdr-all-body');
+    if (!requests) requests = JSON.parse(localStorage.getItem('withdrawalRequests') || '[]');
+    document.getElementById('wdr-pending').innerText = requests.filter(r=>r.status==='Pending').length;
+    document.getElementById('wdr-approved').innerText = requests.filter(r=>r.status==='Approved').length;
+    document.getElementById('wdr-rejected').innerText = requests.filter(r=>r.status==='Rejected').length;
+    if (!requests.length) { body.innerHTML = '<tr class="empty-row"><td colspan="8">No withdrawal requests</td></tr>'; return; }
+    body.innerHTML = requests.slice().reverse().map((r,i) => {
+        const realIdx = requests.length - 1 - i;
+        return wdrRow(r, realIdx, 8, false);
+    }).join('');
+}
+
+function wdrRow(r, realIdx, cols, compact) {
+    const statusCol = `<span class="badge badge-${r.status==='Pending'?'pending':r.status==='Approved'?'verified':'rejected'}">${r.status}</span>`;
+    const actionCol = r.status==='Pending' ? `
+        <button class="btn btn-green" onclick="processWithdraw(${realIdx},'Approved')"><i class="ph ph-check"></i> Approve</button>
+        <button class="btn btn-red" style="margin-left:4px" onclick="processWithdraw(${realIdx},'Rejected')"><i class="ph ph-x"></i> Reject</button>
+    ` : '<span style="color:var(--sub);font-size:12px">Processed</span>';
+    if (compact) return `
+    <tr>
+        <td><div style="display:flex;align-items:center;gap:8px;">${userAvatar(r.username)}<b>${r.username||'—'}</b></div></td>
+        <td><span class="badge badge-pending" style="background:rgba(240,185,11,0.1);color:var(--primary)">${r.network}</span></td>
+        <td style="color:var(--up);font-weight:700">${fmt(r.amount)}</td>
+        <td style="font-size:11px;color:var(--sub)">${r.date||'—'}</td>
+        <td>${statusCol}</td>
+        <td>${actionCol}</td>
+    </tr>`;
+    return `
+    <tr>
+        <td class="mono" style="color:var(--sub);font-size:11px">${r.id||'—'}</td>
+        <td><div style="display:flex;align-items:center;gap:8px;">${userAvatar(r.username)}<div><b>${r.username||'—'}</b><br><small class="mono" style="color:var(--sub)">${r.uid}</small></div></div></td>
+        <td><span style="color:var(--primary);font-weight:600">${r.network}</span></td>
+        <td style="color:var(--up);font-weight:700">${fmt(r.amount)}</td>
+        <td><div style="max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" class="mono" style="font-size:11px;color:var(--sub)" title="${r.address}">${r.address||'—'}</div></td>
+        <td style="font-size:11px;color:var(--sub)">${r.date||'—'}</td>
+        <td>${statusCol}</td>
+        <td>${actionCol}</td>
+    </tr>`;
+}
+
+function processWithdraw(index, status) {
+    let requests = JSON.parse(localStorage.getItem('withdrawalRequests') || '[]');
+    let users = JSON.parse(localStorage.getItem('registeredUsers') || '[]');
+    const req = requests[index];
+    if (!req) return;
+    if (status === 'Rejected') {
+        const uIdx = users.findIndex(u => u.uid === req.uid);
+        if (uIdx !== -1) {
+            users[uIdx].balance = (parseFloat(users[uIdx].balance) + parseFloat(req.amount)).toFixed(2);
+            localStorage.setItem('registeredUsers', JSON.stringify(users));
+        }
+    }
+    requests[index].status = status;
+    localStorage.setItem('withdrawalRequests', JSON.stringify(requests));
+    toast(`Withdrawal ${status}!`, status==='Approved'?'var(--up)':'var(--down)');
+    initAdmin();
+}
+
+// --- TRADE OVERRIDE ---
+function setOverride(tradeId, decision) {
+    let overrides = JSON.parse(localStorage.getItem('tradeOverrides') || '{}');
+    overrides[tradeId] = decision;
+    localStorage.setItem('tradeOverrides', JSON.stringify(overrides));
+    toast(`Trade forced to ${decision.toUpperCase()}`, decision==='win'?'var(--up)':'var(--down)');
+    initAdmin();
+}
+
+// --- WALLETS ---
+function loadWallets() {
+    const wallets = JSON.parse(localStorage.getItem('systemWallets') || '{}');
+    const fields = { TRC20:'trc-addr', ERC20:'erc-addr', BEP20:'bnb-addr', BTC:'btc-addr' };
+    Object.entries(fields).forEach(([k,id]) => { const el = document.getElementById(id); if(el && wallets[k]) el.value = wallets[k]; });
+    const list = document.getElementById('wallet-list');
+    if (!list) return;
+    const labels = { TRC20:'USDT (TRC20)', ERC20:'USDT (ERC20)', BEP20:'USDT (BEP20)', BTC:'Bitcoin (BTC)' };
+    list.innerHTML = Object.entries(wallets).map(([k,v]) => v ? `
+        <div style="background:var(--card2);border:1px solid var(--border);padding:12px 16px;border-radius:8px;display:flex;justify-content:space-between;align-items:center;gap:10px;">
+            <span style="font-size:12px;color:var(--primary);font-weight:600;min-width:130px">${labels[k]||k}</span>
+            <span class="mono" style="color:var(--sub);font-size:12px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${v}</span>
+        </div>` : '').join('') || '<p style="color:var(--sub);font-size:13px">No addresses saved yet.</p>';
+}
+
+function saveSystemWallets() {
+    const wallets = { TRC20: document.getElementById('trc-addr').value.trim(), ERC20: document.getElementById('erc-addr').value.trim(), BEP20: document.getElementById('bnb-addr').value.trim(), BTC: document.getElementById('btc-addr').value.trim() };
+    localStorage.setItem('systemWallets', JSON.stringify(wallets));
+    toast('Wallet addresses saved successfully!');
+    loadWallets();
+}
+
+// Auto-refresh every 5s
+setInterval(initAdmin, 5000);
+window.onload = initAdmin;
+</script>
+</body>
+</html>
